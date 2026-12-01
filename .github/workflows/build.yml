@@ -16,7 +16,13 @@ jobs:
           distribution: temurin
           java-version: "17"
       - id: android
-        uses: android-actions/setup-android@v3
+        name: Use preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "sdk.dir=$ANDROID_HOME" > PersonalWhatsAppAI/local.properties
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "platforms;android-36" "build-tools;35.0.0" > /dev/null || true
       - id: gradle
         uses: gradle/actions/setup-gradle@v4
         with:
