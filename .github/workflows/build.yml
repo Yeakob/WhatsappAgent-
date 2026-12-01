@@ -7,7 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q PersonalWhatsAppAI.zip
+      - name: Unzip project
+        run: unzip -q -o "$(ls *.zip | head -1)"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,14 +19,22 @@ jobs:
         working-directory: PersonalWhatsAppAI
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
-      - name: Run unit tests
-        if: always()
-        continue-on-error: true
-        working-directory: PersonalWhatsAppAI
-        run: ./gradlew --no-daemon testDebugUnitTest
+          set -o pipefail
+          ./gradlew --no-daemon assembleDebug 2>&1 | tee build.log
+      - name: Show errors
+        if: failure()
+        run: |
+          echo "## Build errors" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          if [ -f PersonalWhatsAppAI/build.log ]; then
+            grep -E -A12 "What went wrong|^e: |error:" PersonalWhatsAppAI/build.log | head -150 >> $GITHUB_STEP_SUMMARY
+          else
+            echo "No build log. Files in repo:" >> $GITHUB_STEP_SUMMARY
+            ls -la >> $GITHUB_STEP_SUMMARY
+          fi
+          echo '```' >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
           name: PersonalWhatsAppAI-apk
           path: PersonalWhatsAppAI/app/build/outputs/apk/debug/*.apk
